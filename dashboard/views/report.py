@@ -16,6 +16,7 @@ from dashboard.components import (
     mono_html,
     notice,
     notice_html,
+    panel,
     section,
     table,
     text,
@@ -33,12 +34,12 @@ _DECISIONS = {
 
 
 _RECOVERY = {
-    "not_applied": ("No fix applied yet.", theme.STAGE_SECONDARY),
-    "verifying": ("Fix applied. Checking 30 simulated minutes.", theme.STAGE_WARNING),
-    "recovered": ("Recovered. All services are within their objectives.", theme.STAGE_HEALTHY),
+    "not_applied": ("No fix applied yet.", theme.SECONDARY),
+    "verifying": ("Fix applied. Checking 30 simulated minutes.", theme.WARNING),
+    "recovered": ("Recovered. All services are within their objectives.", theme.HEALTHY),
     "not_recovered": (
         "Not recovered. The metrics did not improve, so investigate again.",
-        theme.STAGE_CRITICAL,
+        theme.CRITICAL,
     ),
 }
 
@@ -79,11 +80,11 @@ def render() -> None:
                 key="report_choice",
                 width=420,
             )
-        document, decision = st.columns([8, 4], gap="large")
+        document, decision = st.columns([9, 4], gap="small")
         with document:
             _document(investigation, verified, reveal)
         with decision, st.container(key=f"{reveal}-fix"):
-            with st.container(key="approval"):
+            with panel("approval"):
                 _approval(investigation, verified)
             if incident["recovery"] != "not_applied":
                 st.fragment(guarded(_recovery_chart), run_every=interval)(incident["id"])
@@ -93,34 +94,33 @@ def _stage(incident_id: str, report: Json, was_verifying: bool) -> None:
     incident = api().get(f"/api/incidents/{incident_id}")
     if was_verifying and incident["recovery"] != "verifying":
         st.rerun()  # stop polling once the outcome is known
-    with st.container(key="stage"):
-        left, right = st.columns([5, 7], gap="large", vertical_alignment="center")
-        with left:
+    with st.container(key="top", gap=None):
+        with st.container(key="stage"):
             cause = report["category"].replace("_", " ").capitalize()
             headline(
                 "report",
                 f"{cause} in {report['affected_service']}",
                 f"{incident['id']}, {incident['alert']['title']}",
-                split=True,
             )
             # Stays pinned until the page is left, so the map does not jump away at the end.
             changed, _ = transition("recovery", incident["recovery"])
             live = "fix-live" if changed or incident["recovery"] == "verifying" else ""
             st.html(f'<div class="{live}">{notice_html(*_RECOVERY[incident["recovery"]])}</div>')
-        with right:
+        with st.container(key="mapwrap"):
             metrics = api().get("/api/metrics", incident_id=incident_id)
-            draw(st, service_map_html(api().get("/api/topology"), metrics, compact=True))
+            draw(st, service_map_html(api().get("/api/topology"), metrics, slim=True))
 
 
 def _recovery_chart(incident_id: str) -> None:
-    section("Error rate after the fix")
-    metric_chart(api().get("/api/metrics", incident_id=incident_id), "error_rate_pct", 260)
+    with panel("recovery"):
+        section("Error rate after the fix")
+        metric_chart(api().get("/api/metrics", incident_id=incident_id), "error_rate_pct", 224)
 
 
 def _document(investigation: Json, verified: Json, reveal: str) -> None:
-    with st.container(key=f"{reveal}-cause", gap="medium"):
+    with st.container(key=f"{reveal}-cause"), panel("cause"):
         _cause(investigation, verified)
-    with st.container(key=f"{reveal}-evidence", gap="small"):
+    with st.container(key=f"{reveal}-evidence"), panel("findings"):
         _evidence(verified)
 
 

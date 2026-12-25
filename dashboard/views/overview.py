@@ -1,18 +1,18 @@
-"""Overview: the current situation on a dark stage, then key figures, services and metrics."""
+"""Overview: the current situation, service map, key figures, services and metrics."""
 
 import streamlit as st
 
 from dashboard import theme
 from dashboard.charts import METRIC_LABELS, metric_chart, metric_table
 from dashboard.client import Json, api
-from dashboard.components import Column, dot_html, section, table
+from dashboard.components import Column, dot_html, panel, section, table
 from dashboard.guard import guarded
 from dashboard.kpis import kpis_html
 from dashboard.motion import transition
 from dashboard.stage import draw, headline, service_map_html
 from dashboard.state import act, current_incident, go_to
 
-_CHART_HEIGHT = 352  # header plus five rows of the services table
+_CHART_HEIGHT = 224  # with the line below it, as tall as the services table
 
 _DECKS = {
     "not_applied": "",
@@ -36,19 +36,24 @@ def _page(was_verifying: bool) -> None:
     data = api().get("/api/metrics", incident_id=incident["id"] if incident else None)
     css, previous = transition("incident", incident["id"] if incident else None)
     before = api().get("/api/metrics", incident_id=previous) if css else None
-    with st.container(key="stage"):
-        _headline(incident)
-        _controls(incident)
-        draw(st, service_map_html(api().get("/api/topology"), data, css=css, before=before))
-    with st.container(key="body"):
-        draw(st, kpis_html(data, css, before))
-        services, metrics = st.columns([5, 7], gap="large")
-        with services:
-            with st.container(key="head-services", horizontal=True):
-                section("Services")
-            _services(data)
-        with metrics:
-            _metrics(data)
+    with st.container(gap=None):
+        with st.container(key="stage"):
+            situation, actions = st.columns([7, 6], gap="medium", vertical_alignment="center")
+            with situation:
+                _headline(incident)
+            with actions:
+                _controls(incident)
+        with st.container(key="mapwrap"):
+            draw(st, service_map_html(api().get("/api/topology"), data, css=css, before=before))
+        with st.container(key="body"):
+            draw(st, kpis_html(data, css, before))
+            services, metrics = st.columns([5, 7], gap="small")
+            with services, panel("services", height="stretch"):
+                with st.container(key="head-services", horizontal=True):
+                    section("Services")
+                _services(data)
+            with metrics, panel("metrics", height="stretch"):
+                _metrics(data)
 
 
 def _headline(incident: Json | None) -> None:
@@ -95,19 +100,13 @@ def _controls(incident: Json | None) -> None:
     runs = incident["investigations"] if incident else []
     busy = bool(runs) and runs[0]["status"] == "running"
     needs_attention = incident is not None and incident["status"] == "open"
-    with st.container(key="controls", horizontal=True, vertical_alignment="center", gap="small"):
-        if needs_attention:
-            with st.container(key="hero-action", width="content"):
-                label, target = _next_step(incident)
-                if st.button(label, type="primary"):
-                    go_to(target)
-            st.space("stretch")
+    with st.container(key="actions", horizontal=True, vertical_alignment="center", gap="xsmall"):
         key = st.selectbox(
             "Incident to simulate",
             list(scenarios),
             format_func=lambda k: scenarios[k],
             label_visibility="collapsed",
-            width=330,
+            width=284,
         )
         if st.button(
             "Break the system",
@@ -116,6 +115,10 @@ def _controls(incident: Json | None) -> None:
             help="Stop the running investigation first." if busy else None,
         ) and act("/api/incidents", {"scenario_key": key or None}):
             st.rerun()
+        if needs_attention:
+            label, target = _next_step(incident)
+            if st.button(label, type="primary"):
+                go_to(target)
 
 
 def _services(data: Json) -> None:

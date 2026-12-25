@@ -25,21 +25,21 @@ _SUFFIX = {
     "memory_pct": "%",
     "db_connections": "",
 }
-_LABEL_HEIGHT_PX = 17
-_MARGIN = {"l": 8, "r": 92, "t": 24, "b": 8}
+_LABEL_HEIGHT_PX = 16
+_MARGIN = {"l": 8, "r": 84, "t": 20, "b": 8}
 
 
 def _style(figure: go.Figure, height: int) -> None:
     figure.update_layout(
         height=height,
         margin=_MARGIN,
-        paper_bgcolor=theme.PAGE,
-        plot_bgcolor=theme.PAGE,
-        font={"family": theme.SANS, "color": theme.SECONDARY, "size": 13},
+        paper_bgcolor=theme.PANEL,
+        plot_bgcolor=theme.PANEL,
+        font={"family": theme.SANS, "color": theme.SECONDARY, "size": 12},
         hoverlabel={
-            "bgcolor": theme.SURFACE,
+            "bgcolor": theme.RAISED,
             "bordercolor": theme.BORDER,
-            "font": {"family": theme.SANS, "color": theme.INK},
+            "font": {"family": theme.SANS, "color": theme.TEXT},
         },
     )
 
@@ -79,19 +79,19 @@ def metric_chart(data: dict[str, Any], metric: str, height: int = 320) -> None:
             mode="lines",
             line={
                 "color": theme.SERVICE_COLORS[service],
-                "width": 3.5 if service in unhealthy else 1.5,
+                "width": 2,
             },
-            opacity=0.45 if muted else 1,
+            opacity=0.55 if muted else 1,
             hovertemplate=f"%{{y:,.1f}}{_SUFFIX[metric]}",
         )
     top = highest * 1.06 or 1.0
-    plot_height = height - _MARGIN["t"] - _MARGIN["b"] - 36
+    plot_height = height - _MARGIN["t"] - _MARGIN["b"] - 28
     labels = spread_labels(last_values, top * _LABEL_HEIGHT_PX / plot_height, top)
     for service, y in labels.items():
         figure.add_annotation(
             x=1, xref="paper", xanchor="left", xshift=6, y=y, showarrow=False,
             text=f"<span style='color:{theme.SERVICE_COLORS[service]}'>■</span> {service}",
-            font={"color": theme.INK, "size": 13},
+            font={"color": theme.TEXT, "size": 12},
         )  # fmt: skip
     markers = []
     if data["alert_time"]:
@@ -106,7 +106,7 @@ def metric_chart(data: dict[str, Any], metric: str, height: int = 320) -> None:
         )  # fmt: skip
         figure.add_annotation(
             x=moment, y=1, yref="paper", yanchor="bottom", xanchor=anchor, text=label,
-            showarrow=False, font={"color": theme.INK, "size": 13},
+            showarrow=False, font={"color": theme.TEXT, "size": 12},
         )  # fmt: skip
     _style(figure, height)
     figure.update_layout(hovermode="x unified", showlegend=False)
@@ -130,7 +130,7 @@ def metric_table(data: dict[str, Any], metric: str) -> pd.DataFrame:
 
 def rate_comparison(labels: list[str], systems: dict[str, list[float | None]]) -> None:
     """Horizontal bars, one group per metric."""
-    colors = {"agent": theme.ACCENT, "baseline": theme.MUTED}
+    colors = {"agent": theme.PRIMARY, "baseline": theme.MUTED}
     figure = go.Figure()
     for name in systems:
         values = [None if v is None else v * 100 for v in systems[name]]
@@ -142,18 +142,18 @@ def rate_comparison(labels: list[str], systems: dict[str, list[float | None]]) -
             marker={"color": colors[name]},
             text=["n/a" if v is None else f"{v:.0f}%" for v in values],
             textposition="outside",
-            textfont={"color": theme.INK},
+            textfont={"color": theme.TEXT},
             hovertemplate="%{x:.0f}%",
         )
-    _style(figure, 470)
+    _style(figure, 396)
     figure.update_layout(
         barmode="group",
         bargap=0.35,
-        margin={"l": 8, "r": 16, "t": 32, "b": 8},
+        margin={"l": 8, "r": 16, "t": 28, "b": 0},
         legend={
             "orientation": "h", "y": 1.02, "yanchor": "bottom", "x": 0,
         },
     )  # fmt: skip
     figure.update_xaxes(range=[0, 125], showgrid=False, showticklabels=False, zeroline=False)
-    figure.update_yaxes(autorange="reversed", tickfont={"color": theme.INK, "size": 13})
+    figure.update_yaxes(autorange="reversed", tickfont={"color": theme.TEXT, "size": 12})
     st.plotly_chart(figure, key="evaluation-rates", config={"displayModeBar": False})

@@ -18,6 +18,7 @@ from dashboard.components import (
     mode_label,
     mono_html,
     notice_html,
+    panel,
     section,
     text,
 )
@@ -30,11 +31,11 @@ _HYPOTHESIS = {
     "rejected": ("Rejected", theme.CRITICAL),
 }
 _FINISHED = {
-    "completed": ("Completed.", theme.STAGE_HEALTHY),
-    "inconclusive": ("Ended without a valid report.", theme.STAGE_WARNING),
-    "failed": ("Failed.", theme.STAGE_CRITICAL),
-    "cancelled": ("Stopped.", theme.STAGE_SECONDARY),
-    "interrupted": ("Interrupted by a server restart.", theme.STAGE_WARNING),
+    "completed": ("Completed.", theme.HEALTHY),
+    "inconclusive": ("Ended without a valid report.", theme.WARNING),
+    "failed": ("Failed.", theme.CRITICAL),
+    "cancelled": ("Stopped.", theme.SECONDARY),
+    "interrupted": ("Interrupted by a server restart.", theme.WARNING),
 }
 _SHOWN = ("tool_result", "hypothesis", "warning", "report")
 _SHOWN_IDS = 6
@@ -57,19 +58,19 @@ def render() -> None:
     latest = incident["investigations"][0] if incident["investigations"] else None
     running = latest is not None and latest["status"] == "running"
     with st.container(key="stage"):
-        left, right = st.columns([5, 7], gap="large", vertical_alignment="center")
-        with left:
+        situation, controls = st.columns(2, gap="small", vertical_alignment="center")
+        with situation:
             alert = incident["alert"]
             headline(
                 "investigation",
                 alert["title"],
                 f"{incident['id']}, raised by {alert['service']}",
-                split=True,
             )
             status = st.empty()
-            actions = st.container()
-        with right:
-            service_map = st.empty()
+        with controls:
+            actions = st.container(key="actions", horizontal=True)
+    with st.container(key="mapwrap"):
+        service_map = st.empty()
     with actions:
         if running:
             if st.button("Stop investigation"):
@@ -90,17 +91,18 @@ def render() -> None:
     metrics = api().get("/api/metrics", incident_id=incident["id"])
 
     def show_map(inspected: str | None) -> None:
-        draw(service_map, service_map_html(topology, metrics, compact=True, inspected=inspected))
+        draw(service_map, service_map_html(topology, metrics, slim=True, inspected=inspected))
 
     show_map(None)
     with st.container(key="body"):
         if latest is None:
             status.html('<div class="secondary">Not investigated yet.</div>')
-            text("Each step appears here with the evidence it returned.", secondary=True)
+            with panel("empty"):
+                text("Each step appears here with the evidence it returned.", secondary=True)
             return
         side = _log(api().get(f"/api/investigations/{latest['id']}"), running, status, show_map)
         if incident["status"] == "open":
-            with side:
+            with side, panel("again"):
                 section("Run again")
                 _start_form(incident, first=False)
 
@@ -109,7 +111,12 @@ def _start_form(incident: Json, first: bool) -> None:
     info = api().get("/api/providers")
     providers = {p["name"]: p for p in info["providers"]}
     names = list(providers)
-    with st.container(horizontal=True, vertical_alignment="bottom", gap="small"):
+    with st.container(
+        horizontal=True,
+        horizontal_alignment="right" if first else "left",
+        vertical_alignment="center",
+        gap="small",
+    ):
         # The choice survives page changes, which remove the widget and its own state.
         remembered = st.session_state.get("mode", info["default"])
         name = st.selectbox(
@@ -119,12 +126,13 @@ def _start_form(incident: Json, first: bool) -> None:
             format_func=lambda n: (
                 _PROVIDERS[n] if n == "replay" else f"{_PROVIDERS[n]}, {providers[n]['model']}"
             ),
-            width=290,
+            label_visibility="collapsed",
+            width=210,
         )
         st.session_state["mode"] = name
         ready = providers[name]["ready"]
         misdiagnose = name == "replay" and st.checkbox(
-            "Use the wrong-diagnosis script",
+            "Wrong-diagnosis script",
             help="The script blames a harmless deployment, so its fix will not help.",
         )
         clicked = st.button(
@@ -169,11 +177,14 @@ def _log(
     show_map: Callable[[str | None], None],
 ) -> st.delta_generator.DeltaGenerator:
     """Render the steps and return the side column. A running investigation is followed live."""
-    left, right = st.columns([8, 4], gap="large")
+    left, right = st.columns([9, 4], gap="small")
     with left:
-        section("Steps")
-        log = st.container(gap=None)
-    with right:
+        log = st.container(key="split", gap=None)
+        log.html(
+            '<div class="split-head"><div class="label">Steps</div>'
+            '<div class="label">Evidence</div></div>'
+        )
+    with right, panel("hypotheses"):
         section("Hypotheses")
         hypotheses = st.empty()
     events = new_events(investigation["id"])
@@ -189,7 +200,7 @@ def _log(
     def show_progress() -> None:
         seconds = f"{time.monotonic() - started:.0f} s"
         status.html(
-            f'{dot_html("Running", theme.STAGE_ACCENT)}&ensp;<span class="secondary">{mode} '
+            f'{dot_html("Running", theme.ACCENT)}&ensp;<span class="secondary">{mode} '
             f"Following for {seconds}</span>"
         )
 
@@ -209,9 +220,7 @@ def _log(
                 _hypotheses(events, hypotheses)
     except ApiUnavailable:
         status.html(
-            dot_html(
-                "Connection lost. The investigation continues on the server.", theme.STAGE_WARNING
-            )
+            dot_html("Connection lost. The investigation continues on the server.", theme.WARNING)
         )
         st.button("Reconnect")
         return right
@@ -226,6 +235,7 @@ def _entry(
     event = events[index]
     data = event["payload"]
     ids: list[str] = []
+    proof = ""
     match event["type"]:
         case "tool_result":
             call: Json = next(
@@ -247,38 +257,37 @@ def _entry(
                 f"<div>{outcome}</div>"
             )
             raw = json.dumps(data["data"], indent=2, ensure_ascii=False)
-            body += f"<details><summary>Show output</summary><pre>{esc(raw)}</pre></details>"
+            proof = f"<details><summary>Show output</summary><pre>{esc(raw)}</pre></details>"
         case "hypothesis":
             label, color = _HYPOTHESIS[data["status"]]
             body = (
                 f"<div>{mono_html(data['hypothesis_id'])}&ensp;{dot_html(label, color)}</div>"
                 f'<div class="what">{esc(data["statement"])}</div>'
-                f'<div class="secondary">{esc(data["reason"])}</div>'
             )
+            proof = f'<div class="secondary">{esc(data["reason"])}</div>'
         case "warning":
             body = notice_html(data["message"], theme.WARNING)
         case "report":
             valid = sum(c["valid"] for c in data["citations"])
-            body = (
-                '<div class="what">Report submitted</div>'
-                f"<div>{valid} of {len(data['citations'])} citations verified</div>"
-            )
+            body = '<div class="what">Report submitted</div>'
+            proof = f"<div>{valid} of {len(data['citations'])} citations verified</div>"
         case _:
             return
     previous = next((e for e in reversed(events[:index]) if e["type"] in _SHOWN), None)
     same_step = previous is not None and previous["payload"]["step"] == data["step"]
     number = "" if same_step else esc(data["step"])
-    evidence = ""
+    evidence = proof
     if ids:
         listed = "".join(f"<div>{esc(i)}</div>" for i in ids[:_SHOWN_IDS])
         more = f'<div class="secondary">and {len(ids) - _SHOWN_IDS} more</div>'
         evidence = (
             f'<div class="link"></div><div class="ids mono">{listed}'
-            f"{more if len(ids) > _SHOWN_IDS else ''}</div>"
+            f"{more if len(ids) > _SHOWN_IDS else ''}</div>{proof}"
         )
     log.html(
-        f'<div class="entry{" enter" if enter else ""}"><div class="step">{number}</div>'
-        f"<div>{body}</div>{evidence}</div>"
+        f'<div class="entry{" enter" if enter else ""}"><div class="action">'
+        f'<div class="step">{number}</div><div>{body}</div></div>'
+        f'<div class="evidence">{evidence}</div></div>'
     )
 
 

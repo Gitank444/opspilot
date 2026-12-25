@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from dashboard.client import Json, api
-from dashboard.components import Column, table, text
+from dashboard.components import Column, panel, table, text
 from dashboard.stage import headline
 
 _ALL_INCIDENTS, _ALL_EVENTS = "All incidents", "All events"
@@ -81,6 +81,6 @@ def _entries(entries: list[Json]) -> None:
     if not rows:
         text("No entries match these filters.", secondary=True)
         return
-    with st.container():
+    with panel("entries"):
         text(f"Newest first. Showing {min(len(rows), _SHOWN)} of {len(rows)}.", secondary=True)
         table(columns, rows[:_SHOWN])

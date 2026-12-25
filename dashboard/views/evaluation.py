@@ -5,7 +5,7 @@ import streamlit as st
 from dashboard import theme
 from dashboard.charts import rate_comparison
 from dashboard.client import Json, api
-from dashboard.components import Column, Html, dot_html, esc, section, table, text
+from dashboard.components import Column, Html, dot_html, esc, panel, section, table, text
 from dashboard.stage import headline
 
 _RATES = {
@@ -35,17 +35,17 @@ def render() -> None:
     with st.container(key="stage"):
         _headline(results, systems)
     with st.container(key="body"):
-        left, right = st.columns([5, 7], gap="large")
-        with left:
+        left, right = st.columns(2, gap="small")
+        with left, panel("accuracy", height="stretch"):
             section("Accuracy")
             rate_comparison(
                 list(_RATES.values()),
                 {n: [s["summary"][key] for key in _RATES] for n, s in systems.items()},
             )
-        with right:
+        with right, panel("summary", height="stretch"):
             section("Summary")
             _summary(systems)
-        with st.container():
+        with panel("scenarios"):
             section("Scenarios")
             _scenarios(systems)
         text(f"To run again: {data['command']}", secondary=True)

@@ -23,7 +23,7 @@ from websockets.typing import Subprotocol
 
 ROOT = Path(__file__).resolve().parent.parent
 START_TIMEOUT_S = 90
-FONT = "/app/static/fonts/archivo-expanded-800.woff2"
+FONT = "/app/static/fonts/inter-400-600.woff2"
 
 
 def fetch(url: str) -> int:

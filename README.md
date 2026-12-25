@@ -2,6 +2,8 @@
 
 OpsPilot is an on-call engineer built around a language model: it investigates an incident in a simulated online shop, writes a report in which every cited piece of evidence is checked in code, and proposes a fix. The fix runs only after a person approves it.
 
+**Live demo:** https://opspilot-gitank.streamlit.app (scripted replay, no AI model runs; it may need a moment to wake up)
+
 ![Overview page during an active incident: the gateway raised the alert, and the affected path is highlighted down to payments](docs/screenshots/overview-incident.png)
 
 ![Short recording: the failure spreads through the map, the agent investigates, a fix is approved and the services recover](docs/demo.gif)
@@ -23,7 +25,7 @@ A language model can do that kind of reading, but three things make it hard to t
 5. **The code checks the report.** Every cited ID must exist and must have been returned by a tool in this investigation. Reports with invalid citations or obvious gaps, such as a blamed deployment whose diff was never read, are sent back at most twice. Whatever is still invalid is flagged.
 6. **A person decides.** Approving applies the simulated fix. The simulator then generates the next 30 minutes of metrics. A wrong fix changes nothing, and the incident stays open.
 
-![Investigation page: each step is connected to the evidence it returned, and the map marks the service being inspected](docs/screenshots/investigation.png)
+![Investigation page during a run: steps on the left, the evidence each one returned on the right, and the hypotheses beside them](docs/screenshots/investigation.png)
 
 ![Report page with root cause, checked evidence and the separate approval panel](docs/screenshots/report.png)
 
@@ -65,7 +67,7 @@ The agent and its tools have no path to the ground truth. `tests/test_isolation.
 You need Python 3.11 or newer and Git. In PowerShell:
 
 ```powershell
-git clone <repository-url> opspilot
+git clone https://github.com/Gitank444/opspilot.git opspilot
 cd opspilot
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
@@ -76,7 +78,7 @@ The dashboard opens at http://127.0.0.1:8501 and the API documentation is at htt
 
 Without further setup OpsPilot runs in **replay mode**, which needs no API key and no model. Replay plays a prepared script through the real tools, citation check and approval. It shows how the system works, not how well a model performs, and the dashboard labels it as replay.
 
-To try it: click **Break the system**, then **Investigate**, **Start investigation**, **Review report** and **Approve fix**. To see a fix fail, tick **Use the wrong-diagnosis script** before you start.
+To try it: click **Break the system**, then **Investigate**, **Start investigation**, **Review report** and **Approve fix**. To see a fix fail, tick **Wrong-diagnosis script** before you start.
 
 ### Using a real model
 
@@ -186,7 +188,7 @@ dashboard/
   theme.py      all colours, type, motion and styles
   stage.py      headline and animated service map
   motion.py     decides when something may animate
-  static/fonts/ Archivo and IBM Plex, with their SIL Open Font License texts
+  static/fonts/ Inter and JetBrains Mono, with their SIL Open Font License texts
   components.py, kpis.py, charts.py, views/
 tests/
 run.py          starts the API and the dashboard

@@ -1,13 +1,14 @@
 """Entrance animations follow state changes, never Streamlit reruns."""
 
+from itertools import pairwise
 from typing import Any
 
 import streamlit as st
 from pytest import MonkeyPatch
 
 from dashboard import motion
-from dashboard.kpis import order
-from dashboard.stage import dependency_depth, service_map_html, travel_time
+from dashboard.kpis import kpis_html
+from dashboard.stage import SLIM, WIDE, dependency_depth, service_map_html, travel_time
 from opspilot.service import OpsPilotService
 from opspilot.simulator.topology import TOPOLOGY
 from tests.conftest import RELEASE_BUG
@@ -65,7 +66,26 @@ def test_map_marks_only_the_affected_path(service: OpsPilotService) -> None:
     assert "\n" not in page  # a blank line would end the HTML block in markdown
 
 
-def test_worst_metric_leads(service: OpsPilotService) -> None:
-    assert order(service.metrics(None))[0] == "error_rate_pct"
+def test_nodes_are_equal_evenly_spaced_and_fill_the_drawing() -> None:
+    for layout in (WIDE, SLIM):
+        columns = sorted({x for x, _ in layout.nodes.values()})
+        gaps = {round(b - a, 3) for a, b in pairwise(columns)}
+        assert len(columns) == 4
+        assert len(gaps) == 1
+        assert columns[-1] + 66 == layout.size[0]
+        rows = [y for _, y in layout.nodes.values()]
+        assert (min(rows) - 30, max(rows) + 30) == (0, layout.size[1])
+    assert WIDE.size[1] + 2 * 32 + 2 <= 280  # padding and border of the panel
+
+
+def test_key_figures_are_equal_cards_and_only_bad_values_are_red(
+    service: OpsPilotService,
+) -> None:
+    healthy = kpis_html(service.metrics(None))
+    assert healthy.count('<div class="kpi">') == 4
+    assert "bad" not in healthy
     incident = service.break_system(RELEASE_BUG, "tester")
-    assert order(service.metrics(incident["id"]))[0] == "error_rate_pct"
+    broken = kpis_html(service.metrics(incident["id"]))
+    assert broken.count('<div class="kpi">') == 2
+    assert broken.count('class="kpi bad"') == 2  # error rate and healthy services
+    assert broken.index("Gateway error rate") < broken.index("Healthy services")

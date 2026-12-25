@@ -7,9 +7,10 @@ whose names end in `_html` return markup that is already escaped.
 from collections.abc import Iterable, Sequence
 from datetime import datetime
 from html import escape
-from typing import Literal, NamedTuple
+from typing import Any, Literal, NamedTuple
 
 import streamlit as st
+from streamlit.delta_generator import DeltaGenerator
 
 ColumnKind = Literal["text", "fixed", "mono", "number"]
 _CLASSES: dict[ColumnKind, str] = {
@@ -48,6 +49,11 @@ def mono_html(text: object) -> Html:
 
 def section(title: str) -> None:
     st.html(f'<h2 class="section">{esc(title)}</h2>')
+
+
+def panel(name: str, **options: Any) -> DeltaGenerator:
+    """A bordered surface. `name` must be unique on the page."""
+    return st.container(key=f"panel-{name}", **options)
 
 
 def text(value: str, *, secondary: bool = False) -> None:

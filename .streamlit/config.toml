@@ -1,45 +1,33 @@
 # Colours and sizes mirror dashboard/theme.py. tests/test_theme.py checks that they agree.
 [theme]
-base = "light"
-primaryColor = "#1F4BFF"
-backgroundColor = "#F3F4F1"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#10151C"
-linkColor = "#1F4BFF"
-borderColor = "#D9DCD7"
+base = "dark"
+primaryColor = "#00804F"
+backgroundColor = "#0B0D0C"
+secondaryBackgroundColor = "#111413"
+textColor = "#EDEDF0"
+linkColor = "#34D399"
+borderColor = "rgba(255,255,255,0.09)"
 showWidgetBorder = true
-baseRadius = "2px"
-buttonRadius = "2px"
-baseFontSize = 15
-font = "'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif"
-headingFont = "'Archivo Expanded', 'Arial Black', 'Segoe UI', sans-serif"
-codeFont = "'IBM Plex Mono', Consolas, monospace"
-codeFontSize = "13px"
-codeBackgroundColor = "#FFFFFF"
-codeTextColor = "#10151C"
-redColor = "#E5322D"
-greenColor = "#16824F"
-yellowColor = "#A65F00"
-blueColor = "#1F4BFF"
+baseRadius = "8px"
+buttonRadius = "8px"
+baseFontSize = 14
+font = "Inter, 'Segoe UI', system-ui, sans-serif"
+codeFont = "'JetBrains Mono', Consolas, monospace"
+codeFontSize = "12px"
+codeBackgroundColor = "#111413"
+codeTextColor = "#EDEDF0"
+redColor = "#F87171"
+greenColor = "#34D399"
+yellowColor = "#FBBF24"
 
 [[theme.fontFaces]]
-family = "Archivo Expanded"
-url = "app/static/fonts/archivo-expanded-800.woff2"
-weight = 800
+family = "Inter"
+url = "app/static/fonts/inter-400-600.woff2"
+weight = "400 600"
 
 [[theme.fontFaces]]
-family = "IBM Plex Sans"
-url = "app/static/fonts/plex-sans-400.woff2"
-weight = 400
-
-[[theme.fontFaces]]
-family = "IBM Plex Sans"
-url = "app/static/fonts/plex-sans-600.woff2"
-weight = 600
-
-[[theme.fontFaces]]
-family = "IBM Plex Mono"
-url = "app/static/fonts/plex-mono-400.woff2"
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-400.woff2"
 weight = 400
 
 [server]

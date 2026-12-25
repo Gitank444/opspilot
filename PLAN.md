@@ -15,7 +15,8 @@ If work is interrupted, resume at the first item that is not `[x]`.
 - [x] M8 Tests, ruff, mypy, GitHub Actions
 - [x] M9 README, INTERVIEW_GUIDE
 - [x] M10 End-to-end check: break -> investigate -> report -> approve -> recovery
-- [x] M11 Dashboard redesign (editorial style, animated service map, bundled fonts) and README rewrite
+- [x] M11 Dashboard redesign (animated service map, bundled fonts) and README rewrite
+- [x] M12 Dark, compact restyle of all pages
 
 ## Key decisions
 | Decision | Why |
