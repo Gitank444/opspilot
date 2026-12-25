@@ -1,0 +1,11 @@
+# Runtime packages of the public demo (streamlit_app.py) on Streamlit Community Cloud.
+# The versions are the ones the tests ran with. For local development use: pip install -e ".[dev]"
+fastapi==0.168.4
+httpx==0.29.0
+numpy==2.5.5
+pandas==3.1.2
+plotly==7.3.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+streamlit==1.69.0
+uvicorn==0.58.0

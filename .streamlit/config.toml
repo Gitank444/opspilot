@@ -1,0 +1,52 @@
+# Colours and sizes mirror dashboard/theme.py. tests/test_theme.py checks that they agree.
+[theme]
+base = "light"
+primaryColor = "#1F4BFF"
+backgroundColor = "#F3F4F1"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#10151C"
+linkColor = "#1F4BFF"
+borderColor = "#D9DCD7"
+showWidgetBorder = true
+baseRadius = "2px"
+buttonRadius = "2px"
+baseFontSize = 15
+font = "'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif"
+headingFont = "'Archivo Expanded', 'Arial Black', 'Segoe UI', sans-serif"
+codeFont = "'IBM Plex Mono', Consolas, monospace"
+codeFontSize = "13px"
+codeBackgroundColor = "#FFFFFF"
+codeTextColor = "#10151C"
+redColor = "#E5322D"
+greenColor = "#16824F"
+yellowColor = "#A65F00"
+blueColor = "#1F4BFF"
+
+[[theme.fontFaces]]
+family = "Archivo Expanded"
+url = "app/static/fonts/archivo-expanded-800.woff2"
+weight = 800
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/plex-sans-400.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/plex-sans-600.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/plex-mono-400.woff2"
+weight = 400
+
+[server]
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
